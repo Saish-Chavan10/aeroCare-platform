@@ -25,7 +25,7 @@ jobs:
 
 
       - name: Build ${{ matrix.folders }} image for scanning
-        run: docker build -t ${{ matrix.folders }}:latest
+        run: docker build -t ${{ matrix.folders }}:latest .
 
       - name: Trivy Container Scan (${{ matrix.folders }})
         uses: aquasecurity/trivy-action@master
