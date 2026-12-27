@@ -37,7 +37,7 @@ jobs:
                 python-version: 3.12
 
             - name: Install Ruff Python Linter
-              run: install python ruff
+              run: pip install ruff
 
             - name: Run Ruff
               run: ruff check .
