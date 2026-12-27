@@ -1,0 +1,37 @@
+
+
+name: Dependency-Scan
+
+on:
+    workflow_call:
+
+jobs:
+    Dependency-Scan:
+        runs-on: ubuntu-latest
+        steps:
+            - name: code checkout
+              uses: actions/checkout@v7
+
+            - name: Setup node.js
+              uses: actions/setup-node@v4
+              with:
+                node-version: 20
+
+            - name: Run npm audit
+              # Fails the workflow if high or critical vulnerabilities are found
+              run: npm audit --audit-level=high
+              working-directory: ./frontend
+
+            - name: code checkout
+              uses: actions/checkout@v4
+
+            - name: Set up Python
+              uses: actions/setup-python@v5
+              with:
+                python-version: 3.12
+
+            - name: Install pip-audit
+              run: pip install pip-audit
+
+            - name: Run pip-audit
+              run: pip-audit -r ./backend/requirements.txt

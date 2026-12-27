@@ -10,5 +10,6 @@ jobs:
     code-quality:
         uses: ./.github/workflows/code-quality.yml
 
-    
+    Dependencies-scan:
+        uses: ./.github/workflows/dependency-scan.yml
 
