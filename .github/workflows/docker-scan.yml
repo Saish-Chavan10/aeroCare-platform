@@ -1,0 +1,36 @@
+name: Docker-Scan
+
+on:
+  workflow_call:
+
+jobs:
+  trivy-scan:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        folders: ["frontend","backend"]
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: code checkout
+        uses: actions/checkout@v7
+
+      - name: dockerfile lint
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+            dockerfile: ${{matrix.folders}}/Dockerfile
+            failure-threshold: warning
+
+
+      - name: Build ${{ matrix.folders }} image for scanning
+        run: docker build -t ${{ matrix.folders }}:latest
+
+      - name: Trivy Container Scan (${{ matrix.folders }})
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ matrix.folders }}:latest
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: "0"   # Baseline report ke liye 0; Phase 2 mein "1" karke strict gate laga sakte hain
