@@ -20,7 +20,7 @@ jobs:
       - name: dockerfile lint
         uses: hadolint/hadolint-action@v3.1.0
         with:
-            dockerfile: ${{matrix.folders}}/dockerfile
+            dockerfile: ${{matrix.folders}}/Dockerfile
             failure-threshold: warning
 
 
