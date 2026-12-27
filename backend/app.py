@@ -56,7 +56,7 @@ def health_check() -> dict[str, str]:
 
 @app.post("/aircraft/analytics")
 async def aircraft_analytics(
-    excel_file: UploadFile = File(...),
+    excel_file: UploadFile = File(...),  # noqa: B008
 ) -> dict[str, Any]:
     """
     Generate engineering analytics from an uploaded Excel file.

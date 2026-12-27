@@ -247,7 +247,7 @@ Return exactly one JSON object with this schema:
             raise ValueError("Bedrock response was not valid JSON") from exc
 
         if not isinstance(parsed, dict):
-            raise ValueError("Bedrock response JSON must be an object")
+            raise TypeError("Bedrock response JSON must be an object")
 
         return parsed
 
