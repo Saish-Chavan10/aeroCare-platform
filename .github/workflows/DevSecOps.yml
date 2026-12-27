@@ -16,3 +16,7 @@ jobs:
     docker-scan:
         uses: ./.github/workflows/docker-scan.yml
 
+    docker-push:
+        uses: ./.github/workflows/docker-push.yml
+        secrets: inherit
+

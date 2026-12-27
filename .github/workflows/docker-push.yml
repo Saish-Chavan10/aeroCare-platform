@@ -1,0 +1,34 @@
+name: Docker-Push
+
+on:
+  workflow_call:
+
+jobs:
+  push-to-ecr:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        folders: ["frontend","backend"]
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v3
+        with:
+          aws-access-key-id: ${{ vars.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-south-1
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build Docker image 
+        env:
+          TARGET_IMAGE: ${{ matrix.folders == 'backend' && vars.BACKEND_IMAGE || vars.FRONTEND_IMAGE }}
+        run: |
+          docker build -t "$TARGET_IMAGE" ./${{ matrix.folders }}
+          docker push "$TARGET_IMAGE"
+
+      
