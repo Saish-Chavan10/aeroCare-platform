@@ -1,0 +1,48 @@
+# Goal: test the code.
+
+name: Code-Quality
+
+on: 
+    workflow_call:
+
+jobs:
+    lint-frontend:
+        runs-on: ubuntu-latest
+        steps:
+            - name: code checkout
+              uses: actions/checkout@v4
+
+            - name: Setup node.js
+              uses: actions/setup-node@v4
+              with:
+                node-version: 20
+
+            - name: Install dependencies
+              run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+            - name: Run Linter
+              run: npm run lint
+              working-directory: frontend
+
+    lint-backend:
+        runs-on: ubuntu-latest
+        steps:
+
+            - name: code checkout
+              uses: actions/checkout@v4
+
+            - name: Set up Python
+              uses: actions/setup-python@v5
+              with:
+                python-version: 3.12
+
+            - name: Install Ruff Python Linter
+              run: install python ruff
+
+            - name: Run Ruff
+              run: ruff check .
+              working-directory: backend
+
+
+
+
