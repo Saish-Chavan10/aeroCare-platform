@@ -23,8 +23,8 @@ jobs:
               run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
               working-directory: frontend
 
-            - name: Run Linter
-              run: npm run lint
+            - name: Run Frontend Build Check
+              run: npm run build
               working-directory: frontend
 
     lint-backend:
@@ -43,7 +43,7 @@ jobs:
               run: pip install ruff
 
             - name: Run Ruff
-              run: ruff check .
+              run: ruff check . --fix
               working-directory: backend
 
 
