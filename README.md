@@ -8,27 +8,51 @@ This repository covers the full lifecycle: containerized multi-stage builds, har
 
 ## Architecture Overview
 
-```text
-GitHub (main)
-  └── GitHub Actions (DevSecOps, docker-push, deploy-to-eks)
-        └── Amazon ECR (AES256, scan_on_push, keep last 5 images)
-              ├── maintenance-backend
-              └── maintenance-frontend
+```mermaid
+flowchart TB
+    Dev["Developer Push (main)"] --> GHA
 
-Terraform IaC (ap-south-1)
-  ├── VPC (10.0.0.0/16)
-  │     ├── Public Subnet ap-south-1a (10.0.1.0/24)
-  │     └── Public Subnet ap-south-1b (10.0.2.0/24)
-  ├── Internet Gateway + Route Table + EKS ELB discovery tags
-  ├── Amazon EKS v1.37.4-eks-8332631 (aerocare-cluster)
-  │     ├── Managed Node Group: 2x c7i-flex.large (AL2023 x86_64, min 2 / max 3)
-  │     ├── Add-ons: vpc-cni, kube-proxy, coredns, metrics-server
-  │     └── Workloads (default namespace, 0 restarts verified)
-  │           ├── maintenance-frontend (2-4 replicas, HPA @ 70% CPU, Classic ELB)
-  │           └── maintenance-backend  (2-4 replicas, HPA @ 60% CPU, Classic ELB)
-  └── Node IAM Role
-        └── Inline policy: bedrock:InvokeModel / InvokeModelWithResponseStream
-                           → apac.amazon.nova-lite-v1:0
+    subgraph CI["GitHub Actions CI/CD"]
+        GHA["DevSecOps · docker-push · deploy-to-eks<br/>(Gated by ENABLE_EKS_DEPLOY)"]
+    end
+
+    GHA -->|"Build & Push (Multi-Stage Non-Root)"| ECR
+
+    subgraph REG["Amazon ECR (ap-south-1)"]
+        ECR["maintenance-backend & maintenance-frontend<br/>AES256 · Scan on Push · Keep Last 5 Images"]
+    end
+
+    TF["Terraform IaC (hashicorp/aws v5.100.0)<br/>Custom Modules: vpc · ecr · eks"] -.->|"Provisions & Destroys"| VPC
+
+    subgraph AWS["AWS Cloud (ap-south-1)"]
+        subgraph VPC["VPC (10.0.0.0/16) + Internet Gateway"]
+            subgraph EKS["Amazon EKS v1.37.4 (aerocare-cluster)<br/>2x c7i-flex.large (AL2023 x86_64) · ap-south-1a & 1b"]
+                ELB_FE["Classic ELB (Frontend)"] --> FE["maintenance-frontend<br/>HPA: 2-4 Pods @ 70% CPU"]
+                ELB_BE["Classic ELB (Backend)"] --> BE["maintenance-backend<br/>HPA: 2-4 Pods @ 60% CPU"]
+                FE -.->|"API Request"| ELB_BE
+                ADDONS["EKS Add-ons<br/>vpc-cni · kube-proxy · coredns · metrics-server"]
+            end
+        end
+
+        IAM["Worker Node IAM Role<br/>bedrock:InvokeModel"]
+        BEDROCK["Amazon Bedrock<br/>apac.amazon.nova-lite-v1:0"]
+    end
+
+    ECR -->|"Pull Images"| EKS
+    GHA -->|"kubectl apply"| EKS
+    BE -->|"No Static Keys in Pod"| IAM --> BEDROCK
+
+    classDef ci fill:#1f2937,stroke:#60a5fa,color:#f9fafb,stroke-width:1.5px;
+    classDef tf fill:#f5f3ff,stroke:#7c3aed,color:#111827,stroke-width:1.5px;
+    classDef aws fill:#fff7ed,stroke:#f97316,color:#111827,stroke-width:1.5px;
+    classDef k8s fill:#eff6ff,stroke:#2563eb,color:#111827,stroke-width:1.5px;
+    classDef ai fill:#ecfdf5,stroke:#059669,color:#111827,stroke-width:1.5px;
+
+    class Dev,GHA ci;
+    class TF tf;
+    class ECR,ELB_FE,ELB_BE,IAM aws;
+    class FE,BE,ADDONS k8s;
+    class BEDROCK ai;
 ```
 
 > **Cost-aware lab tradeoff:** Public subnets with an Internet Gateway were used instead of NAT Gateways (which typically cost ~$32+/month per AZ) to keep lab infrastructure economical. Production deployments should place worker nodes in private subnets behind NAT Gateways or VPC endpoints.
