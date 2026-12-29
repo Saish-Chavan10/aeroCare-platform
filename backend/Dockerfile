@@ -1,22 +1,35 @@
-# Use an official lightweight Python image
-FROM python:3.12-slim
+# Stage 1: Build isolated virtual environment with uv
+FROM python:3.12-slim AS builder
 
-# Install uv using pip
-RUN pip install --no-cache-dir uv==0.5.14
+COPY --from=ghcr.io/astral-sh/uv:0.5.14 /uv /bin/uv
 
-# Set the working directory inside the container
 WORKDIR /app
 
-# Copy the requirements file first to leverage Docker layer caching
+RUN uv venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
 COPY requirements.txt .
-RUN uv pip install --system --no-cache -r requirements.txt
+RUN uv pip install --python /opt/venv/bin/python --no-cache -r requirements.txt
 
+# Stage 2: Minimal non-root runtime image
+FROM python:3.12-slim AS runtime
 
-# Copy the entire backend source code to the working directory
-COPY . .
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH"
 
-# Expose port 8000 so the app can be accessed from outside the container
+WORKDIR /app
+
+RUN useradd --create-home --shell /bin/bash appuser && \
+    chown appuser:appuser /app
+
+COPY --from=builder /opt/venv /opt/venv
+COPY --chown=appuser:appuser app.py ./
+COPY --chown=appuser:appuser src ./src
+COPY --chown=appuser:appuser data ./data
+
+USER appuser
+
 EXPOSE 8000
 
-# We bind to 0.0.0.0 to allow external connections
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
