@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://add2bcf282e7d4a00aa6582ecc10b035-832094480.ap-south-1.elb.amazonaws.com'.replace(/\/$/, '');
+const API_BASE_URL = 'http://a3b35ee44ab454d478928c80b74ac5d8-1188535382.ap-south-1.elb.amazonaws.com'.replace(/\/$/, '');
 
 async function request(path, options = {}) {
   const url = `${API_BASE_URL}${path}`;
