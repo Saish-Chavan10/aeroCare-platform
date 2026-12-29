@@ -3,32 +3,34 @@ name: Docker-Push
 on:
   workflow_call:
 
+permissions:
+  id-token: write
+  contents: read
+
 jobs:
   push-to-ecr:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        folders: ["frontend","backend"]
+        folders: ["frontend", "backend"]
     steps:
       - name: Code checkout
         uses: actions/checkout@v4
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v3
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ vars.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ vars.AWS_GITHUB_OIDC_ROLE_ARN }}
+          role-session-name: GitHubActions-AeroCare-ECR
           aws-region: ap-south-1
 
       - name: Login to Amazon ECR
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build Docker image 
+      - name: Build and push Docker image
         env:
           TARGET_IMAGE: ${{ matrix.folders == 'backend' && vars.BACKEND_IMAGE || vars.FRONTEND_IMAGE }}
         run: |
           docker build -t "$TARGET_IMAGE" ./${{ matrix.folders }}
           docker push "$TARGET_IMAGE"
-
-      
