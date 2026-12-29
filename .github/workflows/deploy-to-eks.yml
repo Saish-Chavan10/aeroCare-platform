@@ -1,0 +1,63 @@
+name: Deploy-To-EKS
+
+on:
+  workflow_call:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v3
+        with:
+          aws-access-key-id: ${{ vars.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-south-1
+
+      - name: Ensure kubectl and envsubst are available
+        run: |
+          command -v envsubst >/dev/null || (sudo apt-get update && sudo apt-get install -y gettext-base)
+          if ! command -v kubectl >/dev/null; then
+            curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+            sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+            rm kubectl
+          fi
+          kubectl version --client
+
+      - name: Update kubeconfig for EKS
+        run: |
+          aws eks update-kubeconfig --region ap-south-1 --name aerocare-cluster
+          kubectl get nodes
+
+      - name: Create or update aws-credentials secret
+        run: |
+          kubectl create secret generic aws-credentials \
+            --from-literal=AWS_REGION=ap-south-1 \
+            --from-literal=AWS_DEFAULT_REGION=ap-south-1 \
+            --from-literal=BEDROCK_MODEL_ID=apac.amazon.nova-lite-v1:0 \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Deploy Kubernetes manifests
+        env:
+          BACKEND_IMAGE: ${{ vars.BACKEND_IMAGE }}
+          FRONTEND_IMAGE: ${{ vars.FRONTEND_IMAGE }}
+        run: |
+          for file in kubernetes/*.yaml; do
+            echo "Applying $file"
+            envsubst '${BACKEND_IMAGE} ${FRONTEND_IMAGE}' < "$file" | kubectl apply -f -
+          done
+
+      - name: Restart deployments to pull latest images
+        run: |
+          kubectl rollout restart deployment/maintenance-backend deployment/maintenance-frontend
+          kubectl rollout status deployment/maintenance-backend --timeout=300s
+          kubectl rollout status deployment/maintenance-frontend --timeout=300s
+
+      - name: Show live pods and LoadBalancer endpoints
+        run: |
+          kubectl get pods,svc
+          echo "Backend ELB:  http://$(kubectl get svc maintenance-backend -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
+          echo "Frontend ELB: http://$(kubectl get svc maintenance-frontend -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"

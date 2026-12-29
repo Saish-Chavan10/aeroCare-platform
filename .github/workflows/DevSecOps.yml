@@ -20,3 +20,9 @@ jobs:
         uses: ./.github/workflows/docker-push.yml
         secrets: inherit
 
+    deploy-to-eks:
+        needs: docker-push
+        if: ${{ vars.ENABLE_EKS_DEPLOY == 'true' || (github.event_name == 'workflow_dispatch' && inputs.deploy_to_eks == true) }}
+        uses: ./.github/workflows/deploy-to-eks.yml
+        secrets: inherit
+

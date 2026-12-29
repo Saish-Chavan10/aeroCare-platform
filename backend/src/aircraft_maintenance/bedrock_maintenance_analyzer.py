@@ -174,44 +174,145 @@ Return exactly one JSON object with this schema:
 """.strip()
 
     def analyze(self, engineering_analytics: dict[str, Any]) -> dict[str, Any]:
-        """Generate a structured AI maintenance report from analytics and PDF."""
-        prompt = self.build_prompt(engineering_analytics)
-        manual_bytes = self.load_manual()
+        """Return a schema-matched mock report (Bedrock temporarily bypassed)."""
+        logger.warning(
+            "Returning mock maintenance report because Bedrock is bypassed."
+        )
+        aircraft_id = str(
+            engineering_analytics.get("Aircraft_ID")
+            or engineering_analytics.get("aircraft_id")
+            or engineering_analytics.get("aircraft")
+            or "ATX-200-01"
+        )
+        aircraft_model = str(
+            engineering_analytics.get("Aircraft_Model")
+            or engineering_analytics.get("aircraft_model")
+            or "A320neo"
+        )
+        engine_model = str(
+            engineering_analytics.get("Engine_Model")
+            or engineering_analytics.get("engine_model")
+            or "CFM LEAP-1A"
+        )
 
-        conversation = [
-            {
-                "role": "user",
-                "content": [
-                    {"text": prompt},
-                    {
-                        "document": {
-                            "format": "pdf",
-                            "name": self._document_name(),
-                            "source": {"bytes": manual_bytes},
-                        }
-                    },
+        return {
+            "aircraft": aircraft_id,
+            "aircraft_model": aircraft_model,
+            "health_status": "MONITOR",
+            "risk_level": "MEDIUM",
+            "safe_for_next_flight": True,
+            "final_flight_decision": {
+                "decision": "FLY_WITH_MONITORING",
+                "can_fly_now": True,
+                "ui_statement": (
+                    "Cleared for next flight with enhanced monitoring "
+                    "(demo response)."
+                ),
+                "required_before_next_flight": (
+                    "Review trend logs after next cycle and schedule borescope "
+                    "check if EGT margin keeps dropping."
+                ),
+                "decision_rationale": (
+                    "Schema-matched mock report used while AWS Bedrock account "
+                    "verification is pending."
+                ),
+            },
+            "overall_summary": (
+                f"Demo analysis for {aircraft_id} ({aircraft_model}, "
+                f"{engine_model}). Moderate thermal trend drift detected; "
+                "monitor over upcoming flight cycles."
+            ),
+            "threshold_violations": [
+                {
+                    "parameter": "Exhaust Gas Temperature (EGT) Margin",
+                    "observed_value": 18.5,
+                    "manual_threshold": ">= 20.0 C",
+                    "severity": "MEDIUM",
+                    "manual_reference": "Demo Ref - Section 4.2",
+                    "explanation": (
+                        "Sample violation for UI verification: EGT margin "
+                        "dipped slightly below the advisory threshold."
+                    ),
+                }
+            ],
+            "root_cause": {
+                "most_likely_cause": (
+                    "Gradual compressor fouling or minor sensor drift "
+                    "(sample demo assessment)."
+                ),
+                "supporting_evidence": [
+                    "Slightly elevated EGT margin trend in analytics input",
+                    "No critical exceedance simulated in this demo payload",
                 ],
-            }
-        ]
-
-        try:
-            logger.info("Invoking Bedrock model: %s", self.model_id)
-            response = self.bedrock_client.converse(
-                modelId=self.model_id,
-                messages=conversation,
-                inferenceConfig={
-                    "maxTokens": self.max_tokens,
-                    "temperature": self.temperature,
+                "manual_reference": "Demo Ref - Section 6.1",
+            },
+            "maintenance_actions": [
+                {
+                    "priority": 1,
+                    "action": (
+                        "Continue post-flight EGT monitoring for next 5 cycles"
+                    ),
+                    "reason": "Confirm whether thermal drift stabilizes",
+                    "manual_reference": "Demo Ref - Section 5.3",
                 },
-            )
-        except (ClientError, BotoCoreError) as exc:
-            logger.exception("Bedrock invocation failed")
-            raise RuntimeError(
-                f"Unable to invoke Bedrock model '{self.model_id}'"
-            ) from exc
-
-        response_text = self._extract_response_text(response)
-        return self._parse_json_response(response_text)
+                {
+                    "priority": 2,
+                    "action": (
+                        "Schedule engine water wash in next maintenance window"
+                    ),
+                    "reason": "Restores compressor efficiency and EGT margin",
+                    "manual_reference": "Demo Ref - Section 7.2",
+                },
+            ],
+            "inspection_checklist": [
+                {
+                    "step": 1,
+                    "inspection_item": (
+                        "Inspect EGT sensor harness and connector integrity"
+                    ),
+                    "acceptance_criteria": (
+                        "No corrosion, loose pins, or chafing detected"
+                    ),
+                    "manual_reference": "Demo Ref - Section 4.2.1",
+                },
+                {
+                    "step": 2,
+                    "inspection_item": (
+                        "Compare EGT baseline against 10-cycle rolling average"
+                    ),
+                    "acceptance_criteria": (
+                        "Drift stays within +/- 5 C advisory band"
+                    ),
+                    "manual_reference": "Demo Ref - Section 6.1.3",
+                },
+            ],
+            "work_order": {
+                "title": f"EGT Trend Monitoring & Check - {aircraft_id}",
+                "aircraft_id": aircraft_id,
+                "work_order_type": "MONITORING",
+                "priority": "MEDIUM",
+                "tasks": [
+                    "Download and review post-flight engine trend logs",
+                    "Check EGT sensor connectors during line inspection",
+                    "Plan compressor water wash if margin remains below 20 C",
+                ],
+                "required_parts_or_tools": [
+                    "OEM diagnostic reader",
+                    "Standard electrical inspection kit",
+                ],
+                "estimated_maintenance_category": "Line Maintenance (Demo)",
+            },
+            "confidence": {
+                "score": 0.78,
+                "rationale": (
+                    "Mocked demo report for end-to-end EKS/CI-CD validation "
+                    "while Bedrock account verification is pending."
+                ),
+                "missing_information": [
+                    "Live Bedrock PDF inference (temporarily bypassed)"
+                ],
+            },
+        }
 
     def _document_name(self) -> str:
         """Return a Bedrock-safe document name."""
