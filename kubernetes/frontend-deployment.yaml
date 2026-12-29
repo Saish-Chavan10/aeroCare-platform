@@ -1,37 +1,75 @@
-# -----------------------------------------------------------------------------
-# Frontend Deployment
-#
-# Deploys the React frontend application.
-# Kubernetes pulls the Docker image from Amazon ECR.
-# -----------------------------------------------------------------------------
-
 apiVersion: apps/v1
 kind: Deployment
-
 metadata:
   name: maintenance-frontend
   labels:
     app: maintenance-frontend
-
 spec:
-  replicas: 1
-
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app: maintenance-frontend
-
   template:
     metadata:
       labels:
         app: maintenance-frontend
-
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: maintenance-frontend
-
           image: ${FRONTEND_IMAGE}
-
           imagePullPolicy: Always
-
           ports:
-            - containerPort: 3000
+            - name: http
+              containerPort: 3000
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 2
+            failureThreshold: 3
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: nginx-cache
+              mountPath: /var/cache/nginx
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: nginx-cache
+          emptyDir: {}
