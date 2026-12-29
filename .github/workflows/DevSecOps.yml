@@ -1,29 +1,28 @@
+
 name: AeroCare DevSecOps Pipeline
 
-on:
-  push:
-    branches: [main]
+on: 
+    push:
+        branches: [main]
 
 jobs:
-  code-quality:
-    uses: ./.github/workflows/code-quality.yml
 
-  Dependencies-scan:
-    uses: ./.github/workflows/dependency-scan.yml
+    code-quality:
+        uses: ./.github/workflows/code-quality.yml
 
-  docker-scan:
-    uses: ./.github/workflows/docker-scan.yml
+    Dependencies-scan:
+        uses: ./.github/workflows/dependency-scan.yml
 
-  docker-push:
-    permissions:
-      id-token: write
-      contents: read
-    uses: ./.github/workflows/docker-push.yml
+    docker-scan:
+        uses: ./.github/workflows/docker-scan.yml
 
-  deploy-to-eks:
-    needs: docker-push
-    if: ${{ vars.ENABLE_EKS_DEPLOY == 'true' || (github.event_name == 'workflow_dispatch' && inputs.deploy_to_eks == true) }}
-    permissions:
-      id-token: write
-      contents: read
-    uses: ./.github/workflows/deploy-to-eks.yml
+    docker-push:
+        uses: ./.github/workflows/docker-push.yml
+        secrets: inherit
+
+    deploy-to-eks:
+        needs: docker-push
+        if: ${{ vars.ENABLE_EKS_DEPLOY == 'true' || (github.event_name == 'workflow_dispatch' && inputs.deploy_to_eks == true) }}
+        uses: ./.github/workflows/deploy-to-eks.yml
+        secrets: inherit
+
